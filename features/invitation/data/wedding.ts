@@ -34,11 +34,11 @@ export const couple = [
     name: invitation.bride,
     fullName: 'Carolina Haslita Intan Cahyaningrum, S.M',
     photo: {
-      src: '/images/profiles/bride.webp',
-      width: 1087,
-      height: 1446,
-      position: '27% 95%',
-      zoom: 1.65,
+      src: '/images/profiles/bride-2.webp',
+      width: 1446,
+      height: 1087,
+      position: '85% 100%',
+      zoom: 1.52,
     },
     family:
       'Putri pertama dari\nBpk. Mayjen TNI (purn) Hendrikus Joko R.\n&\nIbu Joelia Eri S. S.E',
