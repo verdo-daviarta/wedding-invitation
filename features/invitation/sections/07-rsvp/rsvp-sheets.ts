@@ -13,6 +13,12 @@ export function isRsvpStorageConfigured() {
   );
 }
 
+export function isGeneralRsvpConfigured() {
+  return Boolean(
+    isRsvpStorageConfigured() && process.env.RSVP_GENERAL_SHEET?.trim(),
+  );
+}
+
 async function getAccessToken() {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
     return cachedToken.value;
@@ -64,12 +70,12 @@ async function getAccessToken() {
   return cachedToken.value;
 }
 
-async function requestSheet<T>(method: string, body: object): Promise<T> {
+async function requestSheet<T>(endpoint: string, body: object): Promise<T> {
   const id = process.env.RSVP_SPREADSHEET_ID;
   if (!id) throw new Error('RSVP spreadsheet missing');
   const token = await getAccessToken();
   const response = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values:${method}`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values${endpoint}`,
     {
       method: 'POST',
       headers: {
@@ -88,7 +94,7 @@ async function requestSheet<T>(method: string, body: object): Promise<T> {
 export async function readRsvp(metadataId: number) {
   const result = await requestSheet<{
     valueRanges?: { valueRange?: { values?: unknown[][] } }[];
-  }>('batchGetByDataFilter', {
+  }>(':batchGetByDataFilter', {
     dataFilters: [{ developerMetadataLookup: { metadataId } }],
     valueRenderOption: 'UNFORMATTED_VALUE',
   });
@@ -98,6 +104,28 @@ export async function readRsvp(metadataId: number) {
   return parseRsvpResponse({ attendance, guestCount, note });
 }
 
+function rsvpRow(name: string, response: RsvpResponse) {
+  return [
+    name,
+    response.attendance,
+    response.guestCount,
+    response.note,
+    new Date().toISOString(),
+  ];
+}
+
+export async function appendGeneralRsvp(name: string, response: RsvpResponse) {
+  const sheet = process.env.RSVP_GENERAL_SHEET?.trim();
+  if (!sheet) throw new Error('General RSVP tab missing');
+  const range = encodeURIComponent(`'${sheet.replaceAll("'", "''")}'!A:E`);
+  const result = await requestSheet<{ updates?: { updatedRows?: number } }>(
+    `/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    { majorDimension: 'ROWS', values: [rsvpRow(name, response)] },
+  );
+  if (result.updates?.updatedRows !== 1)
+    throw new Error('General RSVP row missing');
+}
+
 export async function saveRsvp(
   metadataId: number,
   name: string,
@@ -105,22 +133,14 @@ export async function saveRsvp(
 ) {
   // Metadata identifies a preassigned row even after insertions or row moves.
   const result = await requestSheet<{ totalUpdatedRows?: number }>(
-    'batchUpdateByDataFilter',
+    ':batchUpdateByDataFilter',
     {
       valueInputOption: 'RAW',
       data: [
         {
           dataFilter: { developerMetadataLookup: { metadataId } },
-        majorDimension: 'ROWS',
-          values: [
-            [
-              name,
-              response.attendance,
-              response.guestCount,
-              response.note,
-              new Date().toISOString(),
-            ],
-          ],
+          majorDimension: 'ROWS',
+          values: [rsvpRow(name, response)],
         },
       ],
     },

@@ -43,21 +43,6 @@ export function ScheduleSection() {
           <EventDetails key={event.title} {...event} />
         ))}
       </div>
-
-      <div className={styles.dresscodeBlock} data-scroll-reveal>
-        <p className={styles.dresscodeText}>
-          Dengan rendah hati kami mengundang Anda untuk hadir dengan mengenakan busana
-          bernuansa warna berikut untuk hari istimewa kami.
-        </p>
-        <div className={styles.swatches}>
-          <p className="sr-only">
-            Warna dresscode: hitam, hijau tua, dan hijau muda.
-          </p>
-          <span className={styles.swatchBlack} />
-          <span className={styles.swatchGreen} />
-          <span className={styles.swatchLightGreen} />
-        </div>
-      </div>
     </RevealSection>
   );
 }

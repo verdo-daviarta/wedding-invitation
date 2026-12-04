@@ -1,6 +1,11 @@
 import { resolveGuest } from '@/features/cover/guest-name';
-import { parseRsvpResponse } from '@/features/invitation/sections/07-rsvp/rsvp-response';
 import {
+  parseRsvpName,
+  parseRsvpResponse,
+} from '@/features/invitation/sections/07-rsvp/rsvp-response';
+import {
+  appendGeneralRsvp,
+  isGeneralRsvpConfigured,
   isRsvpStorageConfigured,
   readRsvp,
   saveRsvp,
@@ -63,15 +68,23 @@ export async function POST(request: Request) {
     );
   }
 
-  const { code } = body as Record<string, unknown>;
+  const { code, name: submittedName } = body as Record<string, unknown>;
+  const isGeneral = code === undefined;
   const guest = resolveGuest(
     typeof code === 'string' ? code : undefined,
     process.env.INVITATION_GUESTS,
   );
-  if (guest?.rsvpMetadataId === undefined) {
+  if (!isGeneral && guest?.rsvpMetadataId === undefined) {
     return Response.json(
       { error: 'Buka kembali link undangan pribadi Anda.' },
       { status: 403 },
+    );
+  }
+  const name = isGeneral ? parseRsvpName(submittedName) : guest?.name;
+  if (name === undefined) {
+    return Response.json(
+      { error: 'Isi nama Anda (maksimal 100 karakter).' },
+      { status: 400 },
     );
   }
   const response = parseRsvpResponse(body);
@@ -81,7 +94,13 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (!isRsvpStorageConfigured()) {
+  if (!response.note) {
+    return Response.json({ error: 'Isi catatan Anda.' }, { status: 400 });
+  }
+  const available = isGeneral
+    ? isGeneralRsvpConfigured()
+    : isRsvpStorageConfigured();
+  if (!available) {
     return Response.json(
       { error: 'Penyimpanan RSVP belum tersedia.' },
       { status: 503 },
@@ -89,7 +108,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    await saveRsvp(guest.rsvpMetadataId, guest.name, response);
+    if (guest?.rsvpMetadataId !== undefined) {
+      await saveRsvp(guest.rsvpMetadataId, name, response);
+    } else {
+      await appendGeneralRsvp(name, response);
+    }
     return Response.json(response);
   } catch {
     return Response.json(

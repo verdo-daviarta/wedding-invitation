@@ -4,19 +4,19 @@
 // Focus uses percentage anchors; zoom 1 shows the original full frame.
 export const galleryPhotos = [
   {
-    file: 'p1640183-0255ea89',
-    source: 'P1640183-prewedding-warm.png',
+    file: 'p1640364-a35fbabe',
+    source: 'P1640364-prewedding-natural-warm.png',
     width: 720,
-    height: 541,
+    height: 542,
     focus: {
-      x: 100,
-      y: 65,
-      zoom: 1.25,
+      x: 42,
+      y: 95,
+      zoom: 1.45,
     },
-    alt: 'Verdo dan Intan bergandengan tangan di antara pepohonan pinus',
+    alt: 'Verdo menggendong Intan di taman yang dipenuhi pepohonan',
     large: {
       width: 1446,
-      height: 1087,
+      height: 1088,
     },
   },
   {
@@ -84,19 +84,19 @@ export const galleryPhotos = [
     },
   },
   {
-    file: 'p1640364-a35fbabe',
-    source: 'P1640364-prewedding-natural-warm.png',
+    file: 'p1640170-4950b37b',
+    source: 'P1640170-prewedding-warm.png',
     width: 720,
-    height: 542,
+    height: 541,
     focus: {
-      x: 42,
-      y: 95,
-      zoom: 1.45,
+      x: 85,
+      y: 65,
+      zoom: 1.25,
     },
-    alt: 'Verdo menggendong Intan di taman yang dipenuhi pepohonan',
+    alt: 'Verdo dan Intan bergandengan tangan di bawah pohon pinus',
     large: {
       width: 1446,
-      height: 1088,
+      height: 1087,
     },
   },
   {

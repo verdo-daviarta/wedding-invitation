@@ -2,8 +2,8 @@ import styles from '../../styles/invitation.module.css';
 import { RsvpForm } from './rsvp-form';
 
 export type RsvpGuest = {
-  code: string;
-  name: string;
+  code?: string;
+  name?: string;
   available: boolean;
 };
 

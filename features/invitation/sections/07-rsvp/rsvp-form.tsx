@@ -6,44 +6,48 @@ import styles from '../../styles/invitation.module.css';
 import type { RsvpGuest } from './rsvp-section';
 import {
   attendanceOptions,
+  parseRsvpName,
+  rsvpNameLimit,
   type Attendance,
   type RsvpResponse,
 } from './rsvp-response';
 
 export function RsvpForm({ guest }: { guest: RsvpGuest }) {
+  const { code, available } = guest;
+  const [name, setName] = useState(guest.name ?? '');
   const [attendance, setAttendance] = useState<Attendance | ''>('');
-  const [guestCount, setGuestCount] = useState('1');
+  const [guestCount, setGuestCount] = useState('');
   const [note, setNote] = useState('');
   const [confirmation, setConfirmation] = useState<RsvpResponse>();
-  const [isLoading, setIsLoading] = useState(guest.available);
+  const [isLoading, setIsLoading] = useState(Boolean(available && code));
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!guest.available) return;
+    if (!available || !code) return;
     const request = new AbortController();
+    const url = `/api/rsvp?i=${encodeURIComponent(code)}`;
 
     async function loadResponse() {
       try {
-        const result = await fetch(
-          `/api/rsvp?i=${encodeURIComponent(guest.code)}`,
-          {
-            cache: 'no-store',
-            signal: AbortSignal.any([
-              request.signal,
-              AbortSignal.timeout(12_000),
-            ]),
-          },
-        );
+        const result = await fetch(url, {
+          cache: 'no-store',
+          signal: AbortSignal.any([
+            request.signal,
+            AbortSignal.timeout(12_000),
+          ]),
+        });
         if (!result.ok) throw new Error('RSVP lookup failed');
         const { response } = (await result.json()) as {
           response: RsvpResponse | null;
         };
         if (request.signal.aborted || !response) return;
         setAttendance(response.attendance);
-        setGuestCount(response.guestCount === 2 ? '2' : '1');
+        setGuestCount(
+          response.guestCount > 0 ? String(response.guestCount) : '',
+        );
         setNote(response.note);
         setConfirmation(response);
       } catch {
@@ -55,16 +59,36 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
 
     void loadResponse();
     return () => request.abort();
-  }, [guest.available, guest.code]);
+  }, [available, code]);
 
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isLoading || isSaving || !guest.available) return;
+    if (isLoading || isSaving || !available) return;
 
+    const submittedName = code ? guest.name : parseRsvpName(name);
+    if (submittedName === undefined) {
+      setError('Isi nama Anda (maksimal 100 karakter).');
+      nameInputRef.current?.focus();
+      return;
+    }
     if (!attendance) {
       setError('Silakan pilih status kehadiran Anda.');
       event.currentTarget
         .querySelector<HTMLInputElement>('[name="attendance"]')
+        ?.focus();
+      return;
+    }
+    if (attendance === 'Hadir' && !guestCount) {
+      setError('Pilih jumlah tamu.');
+      event.currentTarget
+        .querySelector<HTMLButtonElement>('#guest-count-trigger')
+        ?.focus();
+      return;
+    }
+    if (!note.trim()) {
+      setError('Isi catatan Anda.');
+      event.currentTarget
+        .querySelector<HTMLTextAreaElement>('[name="note"]')
         ?.focus();
       return;
     }
@@ -76,7 +100,8 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          code: guest.code,
+          code,
+          name: code ? undefined : submittedName,
           attendance,
           guestCount: Number(guestCount),
           note,
@@ -87,6 +112,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
         setError(result.error);
         return;
       }
+      setName(submittedName);
       setConfirmation((await response.json()) as RsvpResponse);
     } catch {
       setError('Jawaban belum berhasil disimpan. Silakan coba lagi.');
@@ -119,7 +145,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
             element?.focus({ preventScroll: true });
           }}
         >
-          Terima kasih, {guest.name}
+          Terima kasih, {name}
         </h3>
         <p>
           Status kehadiran: <strong>{confirmation.attendance}</strong>
@@ -128,34 +154,45 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
           <p>Jumlah tamu: {confirmation.guestCount} orang</p>
         )}
         {confirmation.note && <p>Catatan: {confirmation.note}</p>}
-        <button
-          className={styles.editResponseButton}
-          onClick={() => {
-            setConfirmation(undefined);
-            window.requestAnimationFrame(() =>
-              nameInputRef.current?.focus({ preventScroll: true }),
-            );
-          }}
-          type="button"
-        >
-          Ubah Jawaban
-        </button>
+        {code && (
+          <button
+            className={styles.editResponseButton}
+            onClick={() => {
+              setConfirmation(undefined);
+              window.requestAnimationFrame(() =>
+                nameInputRef.current?.focus({ preventScroll: true }),
+              );
+            }}
+            type="button"
+          >
+            Ubah Jawaban
+          </button>
+        )}
       </div>
     );
   }
 
+  const nameInvalid = Boolean(
+    error && !code && parseRsvpName(name) === undefined,
+  );
   return (
     <form className={styles.formCard} onSubmit={handleSubmit} noValidate>
       <label className={styles.formField}>
         <span className={styles.fieldLabel}>
-          Nama lengkap <b>*</b>
+          Nama <b>*</b>
         </span>
         <input
           ref={nameInputRef}
           name="name"
-          readOnly
+          readOnly={Boolean(code) || isSaving}
+          required={!code}
+          maxLength={code ? undefined : rsvpNameLimit}
+          autoComplete={code ? undefined : 'name'}
+          aria-invalid={nameInvalid}
+          aria-describedby={nameInvalid ? 'rsvp-error' : undefined}
+          onChange={(event) => setName(event.target.value)}
           type="text"
-          value={guest.name}
+          value={code ? guest.name : name}
         />
       </label>
 
@@ -188,7 +225,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
       {attendance === 'Hadir' && (
         <div className={`${styles.formField} ${styles.guestField}`}>
           <span className={styles.fieldLabel} id="guest-count-label">
-            Jumlah tamu
+            Jumlah tamu <b>*</b>
           </span>
           <GuestCountSelect value={guestCount} onChange={setGuestCount} />
           <span className={styles.guestNote}>
@@ -199,13 +236,16 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
       )}
 
       <label className={styles.formField}>
-        <span className={styles.fieldLabel}>Catatan tambahan</span>
+        <span className={styles.fieldLabel}>
+          Catatan <b>*</b>
+        </span>
         <textarea
           name="note"
+          required
           maxLength={500}
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="Kebutuhan khusus atau pesan untuk mempelai"
+          placeholder="Tulis “Tidak ada” jika tidak ada catatan."
           rows={3}
         />
       </label>
@@ -216,7 +256,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
         </p>
       )}
 
-      {!guest.available && (
+      {!available && (
         <p className={styles.formNotice}>Penyimpanan RSVP belum tersedia.</p>
       )}
       {loadFailed && (
@@ -228,7 +268,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
       <button
         className={styles.submitButton}
         type="submit"
-        disabled={isSaving || !guest.available}
+        disabled={isSaving || !available}
       >
         {isSaving ? 'Menyimpan…' : 'Kirim Konfirmasi'}
       </button>

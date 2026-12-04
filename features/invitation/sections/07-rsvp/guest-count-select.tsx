@@ -48,13 +48,14 @@ export function GuestCountSelect({ value, onChange }: GuestCountSelectProps) {
       <button
         aria-controls="guest-count-options"
         aria-expanded={isOpen}
-        aria-label={`Jumlah tamu: ${value} Orang`}
+        aria-label={value ? `Jumlah tamu: ${value} Orang` : 'Pilih jumlah tamu'}
         className={styles.guestSelectButton}
+        id="guest-count-trigger"
         onClick={() => setIsOpen((open) => !open)}
         ref={triggerRef}
         type="button"
       >
-        <span>{value} Orang</span>
+        <span>{value ? `${value} Orang` : 'Pilih jumlah tamu'}</span>
         <span className={styles.selectChevron} aria-hidden="true" />
       </button>
       <fieldset

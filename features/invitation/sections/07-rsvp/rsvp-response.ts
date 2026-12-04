@@ -11,6 +11,13 @@ export type RsvpResponse = {
   note: string;
 };
 
+export const rsvpNameLimit = 100;
+
+export function parseRsvpName(value: unknown) {
+  if (typeof value !== 'string' || value.length > rsvpNameLimit) return;
+  return value.trim() || undefined;
+}
+
 export function parseRsvpResponse(value: unknown): RsvpResponse | undefined {
   if (!value || typeof value !== 'object') return;
   const { attendance, guestCount, note } = value as Record<string, unknown>;
