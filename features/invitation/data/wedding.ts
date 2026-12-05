@@ -104,14 +104,14 @@ export const events = [
 export const story = [
   {
     title: 'Awal Bertemu',
-    text: 'Semua berawal dari pertemuan sederhana yang tak pernah direncanakan. Dari sapaan singkat, perlahan tumbuh rasa nyaman yang sulit dijelaskan.',
+    text: 'Tahun 2021 menjadi awal pertemuan kami. Bermula dari percakapan sederhana, kami mulai saling mengenal, berbagi cerita, dan menemukan keindahan di antara persamaan serta perbedaan.',
   },
   {
     title: 'Menjalin Hubungan',
-    text: 'Hari demi hari, kami belajar mengenal satu sama lain, tentang mimpi, kebiasaan kecil, dan cara kami saling melengkapi.',
+    text: 'Di antara berbagai kebimbangan, kami menemukan keselarasan, kenyamanan, dan rasa yang tak mudah diungkapkan. Tahun 2023 adalah tahun di mana kami memutuskan untuk menjalin hubungan yang lebih serius untuk saling belajar dan bertumbuh dalam cinta.',
   },
   {
     title: 'Hari Pernikahan',
-    text: 'Kini, perjalanan itu membawa kami pada langkah baru yang lebih berarti: menjadi dua jiwa yang bersatu dalam satu janji suci.',
+    text: 'Setiap langkah yang telah kami lalui akhirnya bermuara pada satu keputusan terindah: menyatukan dua perjalanan dalam satu ikatan janji suci, untuk menuliskan kisah sepanjang hayat.',
   },
 ];
