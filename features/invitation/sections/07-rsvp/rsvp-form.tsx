@@ -14,19 +14,20 @@ import {
 
 export function RsvpForm({ guest }: { guest: RsvpGuest }) {
   const { code, available } = guest;
+  const isPersonal = guest.name !== undefined;
   const [name, setName] = useState(guest.name ?? '');
   const [attendance, setAttendance] = useState<Attendance | ''>('');
   const [guestCount, setGuestCount] = useState('');
   const [note, setNote] = useState('');
   const [confirmation, setConfirmation] = useState<RsvpResponse>();
-  const [isLoading, setIsLoading] = useState(Boolean(available && code));
+  const [isLoading, setIsLoading] = useState(available && isPersonal);
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!available || !code) return;
+    if (!available || !isPersonal) return;
     const request = new AbortController();
     const url = `/api/rsvp?i=${encodeURIComponent(code)}`;
 
@@ -59,13 +60,13 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
 
     void loadResponse();
     return () => request.abort();
-  }, [available, code]);
+  }, [available, code, isPersonal]);
 
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isLoading || isSaving || !available) return;
 
-    const submittedName = code ? guest.name : parseRsvpName(name);
+    const submittedName = isPersonal ? guest.name : parseRsvpName(name);
     if (submittedName === undefined) {
       setError('Isi nama Anda (maksimal 100 karakter).');
       nameInputRef.current?.focus();
@@ -101,7 +102,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code,
-          name: code ? undefined : submittedName,
+          name: isPersonal ? undefined : submittedName,
           attendance,
           guestCount: Number(guestCount),
           note,
@@ -154,7 +155,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
           <p>Jumlah tamu: {confirmation.guestCount} orang</p>
         )}
         {confirmation.note && <p>Catatan: {confirmation.note}</p>}
-        {code && (
+        {isPersonal && (
           <button
             className={styles.editResponseButton}
             onClick={() => {
@@ -173,7 +174,7 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
   }
 
   const nameInvalid = Boolean(
-    error && !code && parseRsvpName(name) === undefined,
+    error && !isPersonal && parseRsvpName(name) === undefined,
   );
   return (
     <form className={styles.formCard} onSubmit={handleSubmit} noValidate>
@@ -184,15 +185,15 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
         <input
           ref={nameInputRef}
           name="name"
-          readOnly={Boolean(code) || isSaving}
-          required={!code}
-          maxLength={code ? undefined : rsvpNameLimit}
-          autoComplete={code ? undefined : 'name'}
+          readOnly={isPersonal || isSaving}
+          required={!isPersonal}
+          maxLength={isPersonal ? undefined : rsvpNameLimit}
+          autoComplete={isPersonal ? undefined : 'name'}
           aria-invalid={nameInvalid}
           aria-describedby={nameInvalid ? 'rsvp-error' : undefined}
           onChange={(event) => setName(event.target.value)}
           type="text"
-          value={code ? guest.name : name}
+          value={isPersonal ? guest.name : name}
         />
       </label>
 
@@ -256,9 +257,6 @@ export function RsvpForm({ guest }: { guest: RsvpGuest }) {
         </p>
       )}
 
-      {!available && (
-        <p className={styles.formNotice}>Penyimpanan RSVP belum tersedia.</p>
-      )}
       {loadFailed && (
         <p className={styles.formNotice}>
           Jawaban sebelumnya belum bisa dimuat.

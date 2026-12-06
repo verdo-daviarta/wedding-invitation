@@ -2,7 +2,7 @@ import styles from '../../styles/invitation.module.css';
 import { RsvpForm } from './rsvp-form';
 
 export type RsvpGuest = {
-  code?: string;
+  code: string;
   name?: string;
   available: boolean;
 };
@@ -22,7 +22,7 @@ export function RsvpSection({ guest }: { guest?: RsvpGuest }) {
         <RsvpForm key={guest.code} guest={guest} />
       ) : (
         <p className={styles.rsvpDescription}>
-          Buka link undangan pribadi Anda untuk mengisi konfirmasi kehadiran.
+          Konfirmasi kehadiran belum tersedia untuk tautan undangan ini.
         </p>
       )}
     </section>

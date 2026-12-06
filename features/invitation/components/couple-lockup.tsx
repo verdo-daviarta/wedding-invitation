@@ -8,9 +8,9 @@ export function CoupleLockup({
     <div
       className={`${styles.coupleLockup} ${compact ? styles.compactLockup : ''}`}
     >
-      <span>{invitation.groom}</span>
-      <span className={styles.ampersand}>&amp;</span>
       <span>{invitation.bride}</span>
+      <span className={styles.ampersand}>&amp;</span>
+      <span>{invitation.groom}</span>
     </div>
   );
 }

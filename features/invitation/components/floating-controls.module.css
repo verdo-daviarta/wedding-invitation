@@ -1,11 +1,17 @@
-.player {
+.controls {
   position: fixed;
   right: max(1.25rem, env(safe-area-inset-right));
   bottom: max(1.25rem, env(safe-area-inset-bottom));
   z-index: 20;
 }
 
-.musicButton {
+.buttons {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+}
+
+.button {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -23,7 +29,7 @@
     border-color 200ms ease;
 }
 
-.musicButton[aria-pressed='true'] {
+.button[aria-pressed='true'] {
   border-color: var(--accent);
   background:
     linear-gradient(
@@ -33,11 +39,11 @@
     rgb(14 15 18 / 0.88);
 }
 
-.musicButton:focus-visible {
+.button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.musicButton[aria-disabled='true'] {
+.button[aria-disabled='true'] {
   cursor: progress;
 }
 .loading {
@@ -59,7 +65,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .musicButton:hover {
+  .button:hover {
     background-color: #303234;
     border-color: var(--accent);
   }
@@ -74,7 +80,7 @@
   .loading {
     animation: none;
   }
-  .musicButton {
+  .button {
     transition: none;
   }
 }

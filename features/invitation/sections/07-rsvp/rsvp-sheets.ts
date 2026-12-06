@@ -70,25 +70,32 @@ async function getAccessToken() {
   return cachedToken.value;
 }
 
-async function requestSheet<T>(endpoint: string, body: object): Promise<T> {
+export async function requestSpreadsheet<T>(
+  endpoint: string,
+  body?: object,
+): Promise<T> {
   const id = process.env.RSVP_SPREADSHEET_ID;
   if (!id) throw new Error('RSVP spreadsheet missing');
   const token = await getAccessToken();
   const response = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values${endpoint}`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}${endpoint}`,
     {
-      method: 'POST',
+      method: body ? 'POST' : 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(body),
+      body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(8000),
     },
   );
   if (!response.ok)
     throw new Error(`RSVP spreadsheet request failed (${response.status})`);
   return (await response.json()) as T;
+}
+
+function requestSheet<T>(endpoint: string, body: object) {
+  return requestSpreadsheet<T>(`/values${endpoint}`, body);
 }
 
 export async function readRsvp(metadataId: number) {

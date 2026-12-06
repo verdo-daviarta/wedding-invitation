@@ -1,7 +1,13 @@
 import styles from '../../styles/invitation.module.css';
 import { WishesForm } from './wishes-form';
 
-export function WishesSection() {
+export function WishesSection({
+  code,
+  guestName,
+}: {
+  code: string;
+  guestName?: string;
+}) {
   return (
     <section
       aria-label="Wishes"
@@ -16,7 +22,7 @@ export function WishesSection() {
           terbaik, hal-hal lucu, atau apa pun itu semuanya istimewa bagi kami!
         </p>
       </div>
-      <WishesForm />
+      <WishesForm key={code} code={code} guestName={guestName} />
     </section>
   );
 }

@@ -1,6 +1,10 @@
-import { invitation as wedding } from '../invitation/data/wedding';
-import { MusicButton } from '../invitation/music/music-button';
+import {
+  coupleDisplayName,
+  invitation as wedding,
+} from '../invitation/data/wedding';
+import { FloatingControls } from '../invitation/components/floating-controls';
 import styles from './cover.module.css';
+import type { InvitationAccess } from './guest-name';
 import { OpenInvitationLink } from './open-invitation-link';
 
 function CoupleNames() {
@@ -8,13 +12,13 @@ function CoupleNames() {
     <h1
       className={styles['couple-names']}
       id="hero-title"
-      aria-label={`${wedding.groom} & ${wedding.bride}`}
+      aria-label={coupleDisplayName}
     >
-      <span className={styles['groom-name']}>{wedding.groom}</span>
+      <span className={styles['first-name']}>{wedding.bride}</span>
       <span className={styles['ampersand']} aria-hidden="true">
         &amp;
       </span>
-      <span className={styles['bride-name']}>{wedding.bride}</span>
+      <span className={styles['second-name']}>{wedding.groom}</span>
     </h1>
   );
 }
@@ -34,42 +38,59 @@ function GuestGreeting({ guestName }: { guestName?: string }) {
 }
 
 export function CoverPage({
-  guestName,
-  invitationCode,
+  invitation,
+  invalidLink = false,
 }: {
-  guestName?: string;
-  invitationCode?: string;
+  invitation?: InvitationAccess;
+  invalidLink?: boolean;
 }) {
   return (
     <div className={styles.cover}>
       <main className={styles['invitation']}>
-        <section className={styles['hero']} aria-labelledby="hero-title">
+        <section
+          className={
+            invitation ? styles.hero : `${styles.hero} ${styles.welcome}`
+          }
+          aria-labelledby="hero-title"
+        >
           <div className={styles['hero-heading']}>
-            <div
-              className={styles['date-row']}
-              aria-label={`Tanggal ${wedding.date}/${wedding.year}`}
-            >
-              <time dateTime={wedding.dateISO}>{wedding.date}</time>
-              <span>{wedding.year}</span>
-            </div>
-            <p className={styles['event-time']}>{wedding.time}</p>
+            {invitation && (
+              <>
+                <div
+                  className={styles['date-row']}
+                  aria-label={`Tanggal ${wedding.date}/${wedding.year}`}
+                >
+                  <time dateTime={wedding.dateISO}>{wedding.date}</time>
+                  <span>{wedding.year}</span>
+                </div>
+                <p className={styles['event-time']}>{wedding.time}</p>
+              </>
+            )}
             <p className={styles['eyebrow']}>The Wedding of</p>
             <CoupleNames />
           </div>
 
-          <div className={styles['hero-footer']}>
-            <GuestGreeting guestName={guestName} />
-            <OpenInvitationLink
-              className={styles['open-invitation']}
-              href={
-                invitationCode
-                  ? `/undangan?i=${encodeURIComponent(invitationCode)}`
-                  : '/undangan'
-              }
-            />
-          </div>
+          {invitation ? (
+            <div className={styles['hero-footer']}>
+              <GuestGreeting
+                guestName={
+                  invitation.kind === 'personal' ? invitation.name : undefined
+                }
+              />
+              <OpenInvitationLink
+                className={styles['open-invitation']}
+                href={`/undangan?i=${encodeURIComponent(invitation.code)}`}
+              />
+            </div>
+          ) : (
+            <p className={styles['welcome-message']}>
+              {invalidLink
+                ? 'Tautan undangan tidak valid. Silakan cek kembali tautan yang Anda terima.'
+                : 'Silakan buka tautan undangan yang Anda terima untuk melihat detail acara.'}
+            </p>
+          )}
         </section>
-        <MusicButton className={styles['cover-music']} />
+        {invitation && <FloatingControls className={styles['cover-music']} />}
       </main>
     </div>
   );

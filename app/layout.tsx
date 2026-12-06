@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Montserrat, Cookie, Inter } from 'next/font/google';
-import { invitation } from '@/features/invitation/data/wedding';
+import { coupleDisplayName } from '@/features/invitation/data/wedding';
 import { MusicProvider } from '@/features/invitation/music/music-provider';
 import './globals.css';
 
@@ -24,8 +24,8 @@ const cookie = Cookie({
 
 export const metadata: Metadata = {
   referrer: 'no-referrer',
-  title: `The Wedding of ${invitation.groom} & ${invitation.bride}`,
-  description: `Undangan pernikahan ${invitation.groom} dan ${invitation.bride}, ${invitation.dateLong}.`,
+  title: `The Wedding of ${coupleDisplayName}`,
+  description: `Undangan pernikahan ${coupleDisplayName}.`,
 };
 
 export default function RootLayout({

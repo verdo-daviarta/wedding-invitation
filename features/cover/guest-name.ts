@@ -47,9 +47,21 @@ export function resolveGuest(
   }
 }
 
-export function resolveGuestName(
+export type InvitationAccess =
+  | { kind: 'general'; code: string }
+  | { kind: 'personal'; code: string; name: string; rsvpMetadataId?: number };
+
+export function resolveInvitation(
   code: string | string[] | undefined,
-  config: string | undefined,
-) {
-  return resolveGuest(code, config)?.name;
+  guestConfig = process.env.INVITATION_GUESTS,
+  generalCode = process.env.GENERAL_INVITATION_CODE,
+): InvitationAccess | undefined {
+  if (typeof code !== 'string') return;
+
+  const guest = resolveGuest(code, guestConfig);
+  if (guest) return { kind: 'personal', code, ...guest };
+
+  if (code === generalCode && /^[A-Za-z0-9_-]{22}$/.test(code)) {
+    return { kind: 'general', code };
+  }
 }

@@ -21,25 +21,14 @@ export function InvitationBackground() {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const connection = (navigator as DataSavingNavigator).connection;
-    let idleId: number | undefined;
-    let timerId: number | undefined;
     let pendingLoad: AbortController | undefined;
     let releaseSource: (() => void) | undefined;
     let disposed = false;
-
-    const cancelStart = () => {
-      if (idleId !== undefined) window.cancelIdleCallback(idleId);
-      if (timerId !== undefined) window.clearTimeout(timerId);
-      idleId = undefined;
-      timerId = undefined;
-    };
 
     const canPlay = () =>
       !document.hidden && !reducedMotion.matches && !connection?.saveData;
 
     const startPlayback = async () => {
-      idleId = undefined;
-      timerId = undefined;
       if (!canPlay() || pendingLoad) return;
 
       if (!video.hasAttribute('src')) {
@@ -77,7 +66,6 @@ export function InvitationBackground() {
 
     const syncPlayback = () => {
       if (!canPlay()) {
-        cancelStart();
         pendingLoad?.abort();
         pendingLoad = undefined;
         video.pause();
@@ -91,16 +79,7 @@ export function InvitationBackground() {
         return;
       }
 
-      if (video.hasAttribute('src')) {
-        void startPlayback();
-      } else if (idleId === undefined && timerId === undefined) {
-        // Let the page render before starting the background request.
-        if (typeof window.requestIdleCallback === 'function') {
-          idleId = window.requestIdleCallback(startPlayback, { timeout: 1800 });
-        } else {
-          timerId = window.setTimeout(startPlayback, 600);
-        }
-      }
+      void startPlayback();
     };
 
     reducedMotion.addEventListener('change', syncPlayback);
@@ -110,7 +89,6 @@ export function InvitationBackground() {
 
     return () => {
       disposed = true;
-      cancelStart();
       pendingLoad?.abort();
       reducedMotion.removeEventListener('change', syncPlayback);
       connection?.removeEventListener('change', syncPlayback);

@@ -37,6 +37,16 @@
   gap: clamp(6.5rem, 14vh, 8.25rem);
   text-align: center;
 }
+.welcome {
+  justify-content: center;
+  gap: clamp(1.75rem, 5vh, 3rem);
+}
+.welcome-message {
+  max-width: 19rem;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
 .hero-heading {
   display: flex;
   width: min(100%, 17rem);
@@ -79,11 +89,11 @@
   position: absolute;
   white-space: nowrap;
 }
-.groom-name {
+.first-name {
   top: 0;
   left: 18%;
 }
-.bride-name {
+.second-name {
   top: 40%;
   left: 40%;
 }
