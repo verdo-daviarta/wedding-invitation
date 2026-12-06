@@ -1,4 +1,4 @@
-import { resolveGuest } from '@/features/cover/guest-name';
+import { resolveInvitation } from '@/features/cover/guest-name';
 import {
   parseRsvpName,
   parseRsvpResponse,
@@ -14,12 +14,15 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const guest = resolveGuest(
-    new URL(request.url).searchParams.get('i') ?? undefined,
-    process.env.INVITATION_GUESTS,
+  const codes = new URL(request.url).searchParams.getAll('i');
+  const invitation = resolveInvitation(
+    codes.length === 1 ? codes[0] : undefined,
   );
   const headers = { 'Cache-Control': 'private, no-store' };
-  if (guest?.rsvpMetadataId === undefined) {
+  if (
+    invitation?.kind !== 'personal' ||
+    invitation.rsvpMetadataId === undefined
+  ) {
     return Response.json(
       { error: 'Buka kembali link undangan pribadi Anda.' },
       { status: 403, headers },
@@ -27,12 +30,12 @@ export async function GET(request: Request) {
   }
   if (!isRsvpStorageConfigured()) {
     return Response.json(
-      { error: 'Penyimpanan RSVP belum tersedia.' },
+      { error: 'Jawaban sebelumnya belum bisa dimuat.' },
       { status: 503, headers },
     );
   }
   try {
-    const response = await readRsvp(guest.rsvpMetadataId);
+    const response = await readRsvp(invitation.rsvpMetadataId);
     return Response.json({ response: response ?? null }, { headers });
   } catch {
     return Response.json(
@@ -69,18 +72,20 @@ export async function POST(request: Request) {
   }
 
   const { code, name: submittedName } = body as Record<string, unknown>;
-  const isGeneral = code === undefined;
-  const guest = resolveGuest(
+  const invitation = resolveInvitation(
     typeof code === 'string' ? code : undefined,
-    process.env.INVITATION_GUESTS,
   );
-  if (!isGeneral && guest?.rsvpMetadataId === undefined) {
+  if (
+    !invitation ||
+    (invitation.kind === 'personal' && invitation.rsvpMetadataId === undefined)
+  ) {
     return Response.json(
-      { error: 'Buka kembali link undangan pribadi Anda.' },
+      { error: 'Buka kembali tautan undangan yang Anda terima.' },
       { status: 403 },
     );
   }
-  const name = isGeneral ? parseRsvpName(submittedName) : guest?.name;
+  const isGeneral = invitation.kind === 'general';
+  const name = isGeneral ? parseRsvpName(submittedName) : invitation.name;
   if (name === undefined) {
     return Response.json(
       { error: 'Isi nama Anda (maksimal 100 karakter).' },
@@ -102,14 +107,17 @@ export async function POST(request: Request) {
     : isRsvpStorageConfigured();
   if (!available) {
     return Response.json(
-      { error: 'Penyimpanan RSVP belum tersedia.' },
+      { error: 'Jawaban belum berhasil disimpan. Silakan coba lagi.' },
       { status: 503 },
     );
   }
 
   try {
-    if (guest?.rsvpMetadataId !== undefined) {
-      await saveRsvp(guest.rsvpMetadataId, name, response);
+    if (
+      invitation.kind === 'personal' &&
+      invitation.rsvpMetadataId !== undefined
+    ) {
+      await saveRsvp(invitation.rsvpMetadataId, name, response);
     } else {
       await appendGeneralRsvp(name, response);
     }

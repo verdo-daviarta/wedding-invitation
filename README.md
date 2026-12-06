@@ -1,4 +1,4 @@
-# Undangan Pernikahan Verdo & Intan
+# Undangan Pernikahan Intan & Verdo
 
 React + TypeScript + vinext (App Router di atas Vite). Pengembangan dilakukan di lokal; deployment hanya atas permintaan pemilik proyek.
 
@@ -21,7 +21,17 @@ npm.cmd test         # Pengujian fungsi waktu dan validasi data
 
 `npm run build` membuat bundle produksi. `npm start` memerlukan hasil build dan menjalankan preview Wrangler, bukan dev server. Build/deploy tidak dijalankan otomatis untuk perubahan lokal.
 
-Untuk uji coba nama tamu di cover, simpan `INVITATION_GUESTS` sebagai objek JSON di `.env.local` dengan kode acak 32 karakter heksadesimal sebagai key dan nama tamu sebagai value. Jalankan ulang dev server dan buka `/i/<kode>` dengan 22 karakter Base64URL dari 16 byte yang sama. Link lama `/?i=<kode-heksadesimal>` tetap berlaku. Kode kosong, tidak dikenal, atau berulang menampilkan `Tamu Undangan`. Simpan pemetaan di konfigurasi server dan jangan masukkan daftar tamu ke Git.
+## Deployment production
+
+Production berjalan di Biznet Gio pada [intan-verdo.web.id](https://intan-verdo.web.id/). Di **Setup Node.js App** cPanel, pilih `intan-verdo.web.id` sebagai Application URL dan biarkan kolom path kosong. Gunakan mode **Production**, Node.js 22.13 atau lebih baru, Application root `wedding-invitation-preview`, dan Application startup file `app.cjs`.
+
+Di GitHub Actions, buka **Deploy production** dan jalankan workflow dari `main`. Workflow menguji kode, membangun paket standalone, lalu menerbitkan aset GitHub Release. Cron cPanel mengambil versi baru, memeriksa SHA-256, mengganti startup secara atomik, lalu memeriksa `/api/health`. Jika rilis tidak merespons dengan ID yang benar, cron memulihkan startup sebelumnya.
+
+Untuk memasang cron pertama kali, simpan `hosting/biznet/deploy.sh` sebagai `deploy.sh` di Application root. Jalankan `/bin/bash "$HOME/wedding-invitation-preview/deploy.sh" >> "$HOME/wedding-invitation-preview/tmp/github-deploy.log" 2>&1` dari **Cron Jobs** setiap lima menit. Skrip menggunakan Node.js 24 milik aplikasi cPanel. Simpan `.env.local` di Application root di luar `public_html` agar konfigurasi Google Sheets dan pemetaan tamu dibaca server. Berkas konfigurasi dan data tamu tidak ikut dalam aset GitHub.
+
+Untuk undangan umum, simpan satu kode bersama pada `GENERAL_INVITATION_CODE` di `.env.local`. Buat kode acak 22 karakter dengan `node -p "require('node:crypto').randomBytes(16).toString('base64url')"`. Untuk undangan personal, simpan `INVITATION_GUESTS` sebagai objek JSON dengan kode acak 32 karakter heksadesimal sebagai key dan nama tamu sebagai value. Gunakan kode umum yang berbeda dari kode personal.
+
+Setelah dev server dijalankan ulang, buka `/i/<kode>` untuk kedua jenis undangan. Untuk tamu personal, kode pada URL dapat berupa 22 karakter Base64URL dari 16 byte yang sama. Tautan lama `/?i=<kode-heksadesimal>` tetap berlaku. Akses tanpa kode menampilkan sambutan. Kode valid diperlukan untuk masuk ke halaman acara dan mengirim RSVP. Simpan kode dan pemetaan tamu di konfigurasi server di luar Git.
 
 ## Struktur sesuai alur halaman
 
@@ -29,7 +39,8 @@ Untuk uji coba nama tamu di cover, simpan `INVITATION_GUESTS` sebagai objek JSON
 app/
   layout.tsx                 Metadata dan font
   globals.css                Reset dan gaya global
-  page.tsx                   Route / → cover
+  page.tsx                   Route / → sambutan
+  i/[code]/page.tsx          Route /i/<kode> → cover undangan
   undangan/page.tsx          Route /undangan → invitation
 features/
   cover/                     Halaman Buka Undangan + CSS
@@ -37,7 +48,6 @@ features/
     invitation-page.tsx      Komposisi halaman sesuai urutan tampil
     data/                    Acara, mempelai, rekening, musik
     components/              Judul, foto dummy, copy, reveal, scroll
-    navigation/              Hamburger menu
     music/                   Pemutar musik
     lib/                     Fungsi waktu dan navigasi
     sections/
@@ -63,7 +73,6 @@ docs/audit.md                Audit dan pekerjaan sebelum go-live
 | --------------------------------------- | ---------------------------------------------------------------- |
 | Nama, tanggal, tempat, cerita, rekening | `features/invitation/data/wedding.ts`                            |
 | Urutan section                          | `features/invitation/invitation-page.tsx`                        |
-| Menu dan label                          | `features/invitation/navigation/invitation-menu.tsx`             |
 | Cover                                   | `features/cover/cover.module.css`                                |
 | Ukuran nama di kanan                    | `features/invitation/styles/01-opening.css` → `.coupleLockup`    |
 | Foto/detail mempelai                    | `features/invitation/styles/03-couple.css`                       |
@@ -82,9 +91,8 @@ CSS section diimpor melalui **satu** `invitation.module.css`. Vite menggabungkan
 - Semua konfirmasi baru wajib menyertakan status kehadiran dan catatan. Jumlah tamu wajib dipilih saat statusnya Hadir.
 - Siapkan satu baris per undangan di spreadsheet RSVP dengan kolom Nama, Status kehadiran, Jumlah tamu, Catatan, dan Terakhir diperbarui (UTC). Tambahkan developer metadata pada masing-masing baris dan masukkan ID metadata numeriknya sebagai `rsvpMetadataId`. Gunakan ID yang berbeda untuk setiap undangan. Jawaban baru mengganti isi baris yang sama.
 - Aplikasi membaca `RSVP_SPREADSHEET_ID`, `RSVP_GOOGLE_CLIENT_EMAIL`, dan `RSVP_GOOGLE_PRIVATE_KEY` dari konfigurasi server. Aktifkan Google Sheets API dan berikan akses Editor pada spreadsheet RSVP kepada akun layanan. Simpan kredensial di `.env.local` untuk pengembangan dan di konfigurasi rahasia hosting untuk deployment.
-- Wishes memakai `localStorage`, key `verdo-intan:wish-submission:v1`, hanya terlihat pada browser/origin yang sama.
-- Batas satu ucapan berlaku per browser, bukan identitas undangan. Backend/token/rate limiting masih perlu dibuat sebelum go-live.
-- Sanitasi client bukan pengganti validasi server. Ucapan selalu dirender sebagai teks React, bukan HTML.
+- Ucapan tersimpan di tab **Ucapan** pada spreadsheet RSVP. Situs menampilkan tiga kiriman terbaru dan memvalidasi ucapan alfanumerik hingga 150 karakter di server.
+- Undangan personal memakai nama dari tautan dan hanya dapat mengirim sekali per kode. Undangan umum membatasi satu kiriman per cookie browser. Kiriman yang hanya tersimpan di browser pada versi lama tidak tersalin ke spreadsheet.
 - Tombol sosial sengaja nonaktif. Foto, kutipan pengantar, identitas keluarga, dan contact person perlu konten final.
 - Kalender mengikuti permintaan **08.00–13.00 WIB**, tetapi resepsi tertulis **11.00–13.00 WIB**. Perbedaan ini perlu konfirmasi sebelum go-live.
 

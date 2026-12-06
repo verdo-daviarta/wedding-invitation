@@ -17,12 +17,14 @@ export const invitation = {
     'Jl. Slamet Riyadi St No.286, Sriwedari, Laweyan, Kota Surakarta, Jawa Tengah 57141',
 };
 
+export const coupleDisplayName = `${invitation.bride} & ${invitation.groom}`;
+
 export const googleCalendarUrl = `https://calendar.google.com/calendar/render?${new URLSearchParams(
   {
     action: 'TEMPLATE',
-    text: `The Wedding of ${invitation.groom} & ${invitation.bride}`,
+    text: `The Wedding of ${coupleDisplayName}`,
     dates: `${toCalendarTimestamp(invitation.startsAt)}/${toCalendarTimestamp(invitation.calendarEndsAt)}`,
-    details: `Pernikahan ${invitation.groom} dan ${invitation.bride}`,
+    details: `Pernikahan ${invitation.bride} dan ${invitation.groom}`,
     location: `${invitation.venue}, Indonesia`,
     ctz: invitation.timeZone,
   },

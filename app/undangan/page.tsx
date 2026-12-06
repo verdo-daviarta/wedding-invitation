@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { resolveGuest } from '@/features/cover/guest-name';
+import { CoverPage } from '@/features/cover/cover-page';
+import { resolveInvitation } from '@/features/cover/guest-name';
 import { InvitationPage } from '@/features/invitation/invitation-page';
 import {
   isGeneralRsvpConfigured,
@@ -15,17 +16,31 @@ export default async function Page({
   searchParams: Promise<{ i?: string | string[] }>;
 }) {
   const { i } = await searchParams;
-  if (i === undefined) {
-    return <InvitationPage rsvp={{ available: isGeneralRsvpConfigured() }} />;
+  const invitation = resolveInvitation(i);
+  if (!invitation) return <CoverPage invalidLink={i !== undefined} />;
+
+  if (invitation.kind === 'general') {
+    return (
+      <InvitationPage
+        code={invitation.code}
+        rsvp={{ code: invitation.code, available: isGeneralRsvpConfigured() }}
+      />
+    );
   }
-  const guest = resolveGuest(i, process.env.INVITATION_GUESTS);
-  const metadataId = guest?.rsvpMetadataId;
-  if (!guest || typeof i !== 'string' || metadataId === undefined) {
-    return <InvitationPage />;
-  }
+  if (invitation.rsvpMetadataId === undefined)
+    return (
+      <InvitationPage code={invitation.code} guestName={invitation.name} />
+    );
+
   return (
     <InvitationPage
-      rsvp={{ code: i, name: guest.name, available: isRsvpStorageConfigured() }}
+      code={invitation.code}
+      guestName={invitation.name}
+      rsvp={{
+        code: invitation.code,
+        name: invitation.name,
+        available: isRsvpStorageConfigured(),
+      }}
     />
   );
 }

@@ -1,90 +1,90 @@
 'use client';
 
-import { SyntheticEvent, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import { CircleCheck, Heart, Send } from 'lucide-react';
 import styles from '../../styles/invitation.module.css';
 
 import {
   MAX_NAME_LENGTH,
   MAX_WISH_LENGTH,
-  WISH_SUBMISSION_KEY,
-  WISH_STORAGE_EVENT,
   sanitizeAlphanumeric,
-  normalizeSubmittedText,
-  parseStoredWish,
-  initialWishes,
+  type Wish,
 } from './wish-model';
-import { readWishSubmission, subscribeToWishSubmission } from './wish-storage';
 
-export function WishesForm() {
-  const [name, setName] = useState('');
+type WishFeed = { submitted: boolean; latest: Wish[] };
+
+const wishDate = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium',
+  timeZone: 'Asia/Jakarta',
+});
+
+async function loadWishes(
+  code: string,
+  signal?: AbortSignal,
+): Promise<WishFeed> {
+  const response = await fetch('/api/wishes?i=' + encodeURIComponent(code), {
+    signal,
+  });
+  if (!response.ok) throw new Error('Ucapan belum dapat dimuat.');
+  return response.json();
+}
+
+export function WishesForm({
+  code,
+  guestName,
+}: {
+  code: string;
+  guestName?: string;
+}) {
+  const [name, setName] = useState(guestName ?? '');
   const [message, setMessage] = useState('');
-  const [likedWishIds, setLikedWishIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [likedWishIds, setLikedWishIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
-  const savedSubmission = useSyncExternalStore(
-    subscribeToWishSubmission,
-    readWishSubmission,
-    () => null,
-  );
-  const savedWish = useMemo(
-    () => parseStoredWish(savedSubmission),
-    [savedSubmission],
-  );
-  const hasSubmitted = Boolean(savedWish);
-  const visibleWishes = useMemo(
-    () =>
-      savedWish
-        ? [
-            savedWish,
-            ...initialWishes.filter((wish) => wish.id !== savedWish.id),
-          ].slice(0, 3)
-        : initialWishes.slice(0, 3),
-    [savedWish],
-  );
+  const [feed, setFeed] = useState<WishFeed>();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    const request = new AbortController();
+    loadWishes(code, request.signal)
+      .then(setFeed)
+      .catch(() => {
+        if (!request.signal.aborted) setLoadFailed(true);
+      });
+    return () => request.abort();
+  }, [code]);
+
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    const trimmedName = normalizeSubmittedText(
-      sanitizeAlphanumeric(name, MAX_NAME_LENGTH),
-    );
-    const trimmedMessage = normalizeSubmittedText(
-      sanitizeAlphanumeric(message, MAX_WISH_LENGTH),
-    );
-
-    if (!trimmedName || !trimmedMessage) {
+    if (!feed || feed.submitted || submitting) return;
+    if (!name.trim() || !message.trim()) {
       setError('Silakan lengkapi nama dan ucapan Anda.');
       return;
     }
 
-    if (parseStoredWish(readWishSubmission())) {
-      window.dispatchEvent(new Event(WISH_STORAGE_EVENT));
-      setError('');
-      return;
-    }
-
-    try {
-      window.localStorage.setItem(
-        WISH_SUBMISSION_KEY,
-        JSON.stringify({
-          name: trimmedName,
-          message: trimmedMessage,
-          submittedAt: new Date().toISOString(),
-        }),
-      );
-    } catch {
-      setError(
-        'Ucapan belum dapat disimpan. Silakan aktifkan penyimpanan browser dan coba kembali.',
-      );
-      return;
-    }
-
-    window.dispatchEvent(new Event(WISH_STORAGE_EVENT));
-    setName('');
-    setMessage('');
     setError('');
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/wishes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, name, message }),
+      });
+      if (!response.ok) {
+        const body = (await response.json()) as { error?: string };
+        setError(body.error ?? 'Ucapan belum berhasil dikirim.');
+        return;
+      }
+      setFeed({ ...feed, submitted: true });
+      setMessage('');
+      loadWishes(code)
+        .then(setFeed)
+        .catch(() => setLoadFailed(true));
+    } catch {
+      setError('Ucapan belum berhasil dikirim. Silakan coba lagi.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const clearFeedback = () => {
@@ -102,29 +102,22 @@ export function WishesForm() {
 
   return (
     <div className={styles.wishesContent}>
-      {hasSubmitted ? (
+      {feed?.submitted ? (
         <output className={`${styles.wishForm} ${styles.wishSubmitted}`}>
           <CircleCheck aria-hidden="true" size={28} />
           <div>
-            <strong>Ucapan tersimpan di browser ini</strong>
-            <p>
-              Ucapan ini belum dikirim ke mempelai. Untuk sementara, satu ucapan
-              per browser.
-            </p>
+            <strong>Ucapan Anda sudah terkirim</strong>
           </div>
         </output>
       ) : (
         <form className={styles.wishForm} onSubmit={handleSubmit} noValidate>
-          {/* <p className={styles.formNotice}>
-            Pratinjau: ucapan hanya tersimpan di browser ini. Daftar awal berisi
-            contoh ucapan.
-          </p> */}
           <label className={styles.wishField}>
             <span>
               Nama <b>*</b>
             </span>
             <input
               autoComplete="name"
+              readOnly={guestName !== undefined || submitting}
               maxLength={MAX_NAME_LENGTH}
               aria-invalid={Boolean(error && !name.trim())}
               aria-describedby={error ? 'wish-error' : undefined}
@@ -148,6 +141,7 @@ export function WishesForm() {
             </span>
             <textarea
               maxLength={MAX_WISH_LENGTH}
+              readOnly={submitting}
               aria-invalid={Boolean(error && !message.trim())}
               aria-describedby={error ? 'wish-error' : undefined}
               name="wishMessage"
@@ -157,7 +151,7 @@ export function WishesForm() {
                 );
                 clearFeedback();
               }}
-              placeholder="Tuliskan ucapan hangat untuk Verdo & Intan"
+              placeholder="Tuliskan ucapan hangat untuk Intan & Verdo"
               required
               rows={4}
               value={message}
@@ -173,8 +167,12 @@ export function WishesForm() {
             </p>
           )}
 
-          <button className={styles.wishSubmitButton} type="submit">
-            Kirim Ucapan
+          <button
+            className={styles.wishSubmitButton}
+            type="submit"
+            disabled={!feed || submitting}
+          >
+            {submitting ? 'Mengirim?' : 'Kirim Ucapan'}
           </button>
         </form>
       )}
@@ -185,7 +183,13 @@ export function WishesForm() {
         </div>
 
         <div className={styles.wishList} aria-live="polite">
-          {visibleWishes.map((wish) => {
+          {loadFailed && (
+            <p>
+              Ucapan belum dapat dimuat. Muat ulang halaman untuk mencoba lagi.
+            </p>
+          )}
+          {feed?.latest.length === 0 && !loadFailed && <p>Belum ada ucapan.</p>}
+          {feed?.latest.map((wish) => {
             const isLiked = likedWishIds.has(wish.id);
 
             return (
@@ -197,7 +201,9 @@ export function WishesForm() {
                     </span>
                     <strong>{wish.name}</strong>
                   </div>
-                  <span className={styles.wishTime}>{wish.timeLabel}</span>
+                  <time className={styles.wishTime} dateTime={wish.submittedAt}>
+                    {wishDate.format(new Date(wish.submittedAt))}
+                  </time>
                 </div>
                 <p>{wish.message}</p>
                 <button

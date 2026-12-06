@@ -9,6 +9,7 @@
     "dev": "vinext dev --hostname 127.0.0.1 --port 3001",
     "dev:browser": "set BROWSER_PREVIEW=true&& vinext dev --hostname 127.0.0.1 --port 3001",
     "build": "vinext build",
+    "build:biznet": "vinext build --mode biznet",
     "start": "wrangler dev --config dist/server/wrangler.json",
     "lint": "oxlint",
     "format": "oxfmt --write app features tests docs README.md package.json vite.config.ts next.config.ts tsconfig.json .oxlintrc.json .oxfmtrc.json",

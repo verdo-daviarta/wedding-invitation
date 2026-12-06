@@ -189,6 +189,6 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
 export function useMusic() {
   const controls = useContext(MusicContext);
-  if (!controls) throw new Error('MusicButton requires MusicProvider');
+  if (!controls) throw new Error('useMusic requires MusicProvider');
   return controls;
 }

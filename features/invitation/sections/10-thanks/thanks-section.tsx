@@ -17,7 +17,7 @@ export function ThanksSection() {
         Bapak/Ibu/Saudara/i berkenan hadir di hari bahagia kami.
       </p>
       <p className={styles.thanksCouple}>
-        {invitation.groom} <span>&amp;</span> {invitation.bride}
+        {invitation.bride} <span>&amp;</span> {invitation.groom}
       </p>
       <footer>
         <span>Daviarta copyright 2026</span>
