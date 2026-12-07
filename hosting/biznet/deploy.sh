@@ -15,9 +15,12 @@ release_info=$(curl -fsS --proto '=https' --max-time 30 \
   "https://api.github.com/repos/$repository/releases?per_page=20")
 candidate=$(printf '%s' "$release_info" | "$node" -e '
   const fs = require("node:fs");
-  for (const item of JSON.parse(fs.readFileSync(0, "utf8"))) {
+  const published = JSON.parse(fs.readFileSync(0, "utf8"))
+    .filter(item => !item.draft && !item.prerelease && item.published_at)
+    .sort((a, b) => b.published_at.localeCompare(a.published_at));
+  for (const item of published) {
     const match = /^biznet-([a-f0-9]{40}-[0-9]+-[0-9]+)$/.exec(item.tag_name);
-    if (item.draft || item.prerelease || !match) continue;
+    if (!match) continue;
     const name = "wedding-" + match[1] + ".tar.gz";
     const asset = item.assets.find(entry => entry.name === name && entry.state === "uploaded");
     if (!asset || !/^sha256:[a-f0-9]{64}$/.test(asset.digest ?? "")) continue;
