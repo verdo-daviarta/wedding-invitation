@@ -1,0 +1,45 @@
+name: Production health
+
+on:
+  schedule:
+    - cron: '2-57/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the public health endpoint
+        run: |
+          node --input-type=module <<'NODE'
+          import { setTimeout } from 'node:timers/promises';
+
+          const url = 'https://intan-verdo.web.id/api/health';
+
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+              const response = await fetch(url, {
+                redirect: 'error',
+                signal: AbortSignal.timeout(15_000),
+              });
+              if (response.status !== 200) {
+                throw new Error(`HTTP ${response.status}`);
+              }
+
+              const health = await response.json();
+              if (typeof health?.release !== 'string' || !health.release.trim()) {
+                throw new Error('The response does not contain an active release.');
+              }
+
+              console.log('Production health check passed.');
+              break;
+            } catch (error) {
+              console.error(`Health check attempt ${attempt} failed: ${error.message}`);
+              if (attempt === 2) throw error;
+              await setTimeout(8_000);
+            }
+          }
+          NODE
