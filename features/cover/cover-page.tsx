@@ -2,7 +2,6 @@ import {
   coupleDisplayName,
   invitation as wedding,
 } from '../invitation/data/wedding';
-import { FloatingControls } from '../invitation/components/floating-controls';
 import styles from './cover.module.css';
 import type { InvitationAccess } from './guest-name';
 import { OpenInvitationLink } from './open-invitation-link';
@@ -90,7 +89,6 @@ export function CoverPage({
             </p>
           )}
         </section>
-        {invitation && <FloatingControls className={styles['cover-music']} />}
       </main>
     </div>
   );

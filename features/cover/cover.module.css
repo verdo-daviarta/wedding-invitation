@@ -150,14 +150,6 @@
   user-select: none;
 }
 
-.invitation .cover-music {
-  right: max(
-    1.25rem,
-    env(safe-area-inset-right),
-    calc((100vw - var(--cover-width)) / 2 + 1.25rem)
-  );
-}
-
 @media (hover: hover) and (pointer: fine) {
   .open-invitation:hover {
     background: rgb(255 255 255 / 0.12);

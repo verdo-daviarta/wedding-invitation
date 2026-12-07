@@ -37,7 +37,7 @@ export function InvitationPage({
         <WishesSection code={code} guestName={guestName} />
         <GiftSection />
         <ThanksSection />
-        <FloatingControls showBackToTop />
+        <FloatingControls />
       </div>
     </main>
   );

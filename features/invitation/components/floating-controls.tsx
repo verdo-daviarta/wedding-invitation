@@ -41,22 +41,16 @@ function BackToTopButton() {
   );
 }
 
-export function FloatingControls({
-  className = '',
-  showBackToTop = false,
-}: {
-  className?: string;
-  showBackToTop?: boolean;
-}) {
+export function FloatingControls() {
   const { isPlaying, isMuted, isLoading, error, toggleMute } = useMusic();
   const soundEnabled = !isMuted && (isPlaying || isLoading);
 
   const label = soundEnabled ? 'Matikan suara' : 'Aktifkan suara';
 
   return (
-    <div className={`${styles.controls} ${className}`}>
+    <div className={styles.controls}>
       <div className={styles.buttons}>
-        {showBackToTop && <BackToTopButton />}
+        <BackToTopButton />
         <button
           data-music-control
           className={styles.button}
