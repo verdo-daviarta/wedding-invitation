@@ -84,16 +84,16 @@ export const galleryPhotos = [
     },
   },
   {
-    file: 'p1640170-4950b37b',
-    source: 'P1640170-prewedding-warm.png',
+    file: 'p1640330-f077e9da',
+    source: 'P1640330.png',
     width: 720,
     height: 541,
     focus: {
-      x: 85,
-      y: 65,
-      zoom: 1.25,
+      x: 4,
+      y: 100,
+      zoom: 2.55,
     },
-    alt: 'Verdo dan Intan bergandengan tangan di bawah pohon pinus',
+    alt: 'Intan dan Verdo saling menatap di hamparan rumput dengan latar pepohonan',
     large: {
       width: 1446,
       height: 1087,

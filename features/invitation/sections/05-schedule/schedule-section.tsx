@@ -15,13 +15,13 @@ export function ScheduleSection() {
         {/* Optimized static photo; CSS frames the couple inside the circle. */}
         {/* oxlint-disable-next-line nextjs/no-img-element */}
         <img
-          width={900}
-          height={678}
+          width={580}
+          height={580}
           loading="lazy"
           decoding="async"
           className={styles.saveDateImage}
-          src="/images/save-the-date/couple.webp"
-          alt="Verdo dan Intan bergandengan tangan di bawah pepohonan"
+          src="/images/save-the-date/p1640243.webp"
+          alt="Intan dan Verdo duduk berhadapan di bawah pohon pinus"
         />
         <h2 className={styles.saveDateTitle} id="save-the-date-title">
           Save The Date
