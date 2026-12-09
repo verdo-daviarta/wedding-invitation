@@ -106,7 +106,7 @@ export const events = [
 export const story = [
   {
     title: 'Awal Bertemu',
-    text: 'Tahun 2021 menjadi awal perkenalan kita. Dari percakapan singkat yang sederhana, sampai berbagi cerita lucu dan aneh, membuat kita semakin dekat dan mengenal satu sama lain. Proses peekenalan ini bisa dibilang cukup lama, hampir satu setengah tahun, sampai akhirnya kita berdua bisa sama sama yakin untuk memulai hubungan yang serius.',
+    text: 'Tahun 2021 menjadi awal perkenalan kita. Dari percakapan singkat yang sederhana, sampai berbagi cerita lucu dan aneh, membuat kita semakin dekat dan mengenal satu sama lain. Proses perkenalan ini bisa dibilang cukup lama, hampir satu setengah tahun, sampai akhirnya kita berdua bisa sama sama yakin untuk memulai hubungan yang serius.',
   },
   {
     title: 'Menjalin Hubungan',

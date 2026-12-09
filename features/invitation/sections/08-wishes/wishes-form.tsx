@@ -7,7 +7,7 @@ import styles from '../../styles/invitation.module.css';
 import {
   MAX_NAME_LENGTH,
   MAX_WISH_LENGTH,
-  sanitizeAlphanumeric,
+  sanitizeWishText,
   type Wish,
 } from './wish-model';
 
@@ -123,9 +123,7 @@ export function WishesForm({
               aria-describedby={error ? 'wish-error' : undefined}
               name="wishName"
               onChange={(event) => {
-                setName(
-                  sanitizeAlphanumeric(event.target.value, MAX_NAME_LENGTH),
-                );
+                setName(sanitizeWishText(event.target.value, MAX_NAME_LENGTH));
                 clearFeedback();
               }}
               placeholder="Tuliskan nama Anda"
@@ -147,7 +145,7 @@ export function WishesForm({
               name="wishMessage"
               onChange={(event) => {
                 setMessage(
-                  sanitizeAlphanumeric(event.target.value, MAX_WISH_LENGTH),
+                  sanitizeWishText(event.target.value, MAX_WISH_LENGTH),
                 );
                 clearFeedback();
               }}
@@ -172,7 +170,7 @@ export function WishesForm({
             type="submit"
             disabled={!feed || submitting}
           >
-            {submitting ? 'Mengirim?' : 'Kirim Ucapan'}
+            {submitting ? 'Mengirim…' : 'Kirim Ucapan'}
           </button>
         </form>
       )}

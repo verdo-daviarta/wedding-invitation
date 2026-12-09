@@ -91,10 +91,10 @@ CSS section diimpor melalui **satu** `invitation.module.css`. Vite menggabungkan
 - Semua konfirmasi baru wajib menyertakan status kehadiran dan catatan. Jumlah tamu wajib dipilih saat statusnya Hadir.
 - Siapkan satu baris per undangan di spreadsheet RSVP dengan kolom Nama, Status kehadiran, Jumlah tamu, Catatan, dan Terakhir diperbarui (UTC). Tambahkan developer metadata pada masing-masing baris dan masukkan ID metadata numeriknya sebagai `rsvpMetadataId`. Gunakan ID yang berbeda untuk setiap undangan. Jawaban baru mengganti isi baris yang sama.
 - Aplikasi membaca `RSVP_SPREADSHEET_ID`, `RSVP_GOOGLE_CLIENT_EMAIL`, dan `RSVP_GOOGLE_PRIVATE_KEY` dari konfigurasi server. Aktifkan Google Sheets API dan berikan akses Editor pada spreadsheet RSVP kepada akun layanan. Simpan kredensial di `.env.local` untuk pengembangan dan di konfigurasi rahasia hosting untuk deployment.
-- Ucapan tersimpan di tab **Ucapan** pada spreadsheet RSVP. Situs menampilkan tiga kiriman terbaru dan memvalidasi ucapan alfanumerik hingga 150 karakter di server.
+- Ucapan tersimpan di tab **Ucapan** pada spreadsheet RSVP. Situs menampilkan tiga kiriman terbaru dan memvalidasi ucapan hingga 150 karakter di server. Huruf, angka, tanda baca umum (`. , ! ? ' " ( ) - : ; & /`), dan emoji diizinkan; tag HTML dan simbol lain dihapus. Ucapan wajib memuat setidaknya satu huruf atau angka.
 - Undangan personal memakai nama dari tautan dan hanya dapat mengirim sekali per kode. Undangan umum membatasi satu kiriman per cookie browser. Kiriman yang hanya tersimpan di browser pada versi lama tidak tersalin ke spreadsheet.
 - Tombol sosial sengaja nonaktif. Foto, kutipan pengantar, identitas keluarga, dan contact person perlu konten final.
-- Kalender mengikuti permintaan **08.00–13.00 WIB**, tetapi resepsi tertulis **11.00–13.00 WIB**. Perbedaan ini perlu konfirmasi sebelum go-live.
+- Kalender mencakup seluruh rangkaian acara, **07.00–13.00 WIB**: Sakramen Perkawinan 07.00–09.00 dan Resepsi 11.00–13.00. Jam mulai dan selesai diatur oleh `startsAt` dan `calendarEndsAt` di `data/wedding.ts`.
 
 ## Aset dan hosting
 

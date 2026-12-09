@@ -45,3 +45,6 @@ next-env.d.ts
 /.tmp/
 /.local-archive/
 *.tsbuildinfo
+
+# browser automation snapshots (may contain private pages)
+/.playwright-mcp/

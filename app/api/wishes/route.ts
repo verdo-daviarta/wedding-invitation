@@ -6,7 +6,8 @@ import {
 import {
   MAX_NAME_LENGTH,
   MAX_WISH_LENGTH,
-  sanitizeAlphanumeric,
+  hasReadableText,
+  sanitizeWishText,
   normalizeSubmittedText,
 } from '@/features/invitation/sections/08-wishes/wish-model';
 import {
@@ -75,7 +76,8 @@ export async function GET(request: Request) {
 
 function parseText(value: unknown, limit: number) {
   if (typeof value !== 'string' || value.length > limit) return '';
-  return normalizeSubmittedText(sanitizeAlphanumeric(value, limit));
+  const text = normalizeSubmittedText(sanitizeWishText(value, limit));
+  return hasReadableText(text) ? text : '';
 }
 
 export async function POST(request: Request) {
